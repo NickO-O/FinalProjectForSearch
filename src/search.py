@@ -33,22 +33,33 @@ class SearchEngine:
             local_files_only=True,
         )
 
-    def search(self, query, config={"use_dense": True, "use_rerank": True}):
+    def search(self, query, config={"use_dbm25": True, "use_dense": True, "use_rerank": True}):
         if not query.strip():
             return []
-        bm25_tops = bm25_search(
-            self.docs, query, 100, self.index,
-            doc_lengths=self.doc_lengths, avgdl=self.avgdl,
-        )
+
+        if not config["use_dbm25"] and not config["use_dense"]:
+            raise ValueError("Нельзя так")
+
+        if config["use_dbm25"]:
+            bm25_tops = bm25_search(
+                self.docs, query, 100, self.index,
+                doc_lengths=self.doc_lengths, avgdl=self.avgdl,
+            )
+            
         if config["use_dense"]:
             dense_tops, _ = dense_search(
                 self.dense_model, self.doc_embeddings, self.centroids,
                 self.doc_ids, self.invlists, query,
             )
             queries = {"user_query": query}
+
+        if config["use_dbm25"] and config["use_dense"]:
             tops = fusion(queries, {"user_query": bm25_tops}, {"user_query": dense_tops})
-        else:
+        elif config["use_dbm25"]:
             tops = bm25_tops
+        else:
+            tops = dense_tops
+        
 
         if config["use_rerank"]:
             return rerank(self.cross_encoder, tops, queries, self.corpus, k=100)["user_query"]
