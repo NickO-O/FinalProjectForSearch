@@ -9,7 +9,6 @@ config = dict()
 if __name__ == "__main__":
     init()
 
-
     while True:
         inp = input(">>> ").strip()
         if not inp:
