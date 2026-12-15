@@ -18,17 +18,21 @@ if __name__ == "__main__":
                 break
             elif inp == "/engine":
                 print(f"Не реализовано")
-            elif inp == "/test":
-                try:
-                    sample_size = 100
+            elif inp == "/testacc":
+                configs = [ 
+                    {"use_dbm25": True, "use_dense": True, "use_rerank": True},
+                    {"use_dbm25": True, "use_dense": False, "use_rerank": True},
+                    {"use_dbm25": True, "use_dense": True, "use_rerank": False},
+                    {"use_dbm25": True, "use_dense": False, "use_rerank": False},
+                ]
+                for config in configs:
+                    print(config)
                     seed = 20260605
-                    report = evaluate_search(sample_size, seed)
+                    report = evaluate_search(config)
                     print(f"Запросов: {report['num_queries']}, seed: {report['seed']}")
                     print(f"MAP и MRR по возвращённой выдаче (до {report['max_returned']} документов).")
                     for metric in ("nDCG@10", "MAP", "MRR"):
                         print(f"{metric}: {report[metric]:.4f}")
-                except (ValueError, OSError) as exc:
-                    print(f"Не удалось выполнить /test: {exc}")
             else:
                 print("Команда не найдена")
         else:

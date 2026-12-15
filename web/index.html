@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Поиск документов</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f9; color: #172033; font: 16px/1.6 system-ui, sans-serif; }
+    main { max-width: 900px; margin: 48px auto; padding: 0 20px; }
+    h1 { margin-bottom: 8px; }
+    label { display: block; margin-bottom: 8px; font-weight: 600; }
+    .controls { display: flex; gap: 12px; }
+    input, button { font: inherit; border-radius: 8px; padding: 12px 16px; }
+    input { flex: 1; min-width: 0; border: 1px solid #aeb8ca; }
+    button { border: 0; background: #245bd6; color: white; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    :focus-visible { outline: 3px solid #e59616; outline-offset: 3px; }
+    #status { min-height: 26px; color: #526078; }
+    #status.error { color: #b42318; }
+    ol { padding-left: 26px; }
+    li { background: white; padding: 20px; margin-bottom: 16px; border-radius: 10px; overflow-wrap: anywhere; }
+    h2 { margin: 0 0 8px; font-size: 19px; }
+    li p { margin: 0; white-space: pre-wrap; }
+    @media (max-width: 480px) { .controls { flex-direction: column; } main { margin-top: 24px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Поиск документов</h1>
+    <p>Введите запрос, чтобы найти подходящие документы в корпусе.</p>
+    <form id="search-form">
+      <label for="query">Поисковый запрос</label>
+      <div class="controls">
+        <input id="query" name="query" placeholder="Например: neural information retrieval" maxlength="2000" required>
+        <button type="submit">Найти</button>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <ol id="answers" aria-label="Результаты поиска"></ol>
+  </main>
+  <script>
+    const form = document.getElementById('search-form');
+    const input = document.getElementById('query');
+    const button = form.querySelector('button');
+    const status = document.getElementById('status');
+    const answers = document.getElementById('answers');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const query = input.value.trim();
+      if (!query) {
+        status.className = 'error';
+        status.textContent = 'Введите непустой запрос.';
+        input.focus();
+        return;
+      }
+      button.disabled = true;
+      answers.replaceChildren();
+      answers.setAttribute('aria-busy', 'true');
+      status.className = '';
+      status.textContent = 'Ищем документы… Первый запрос может занять больше времени из-за загрузки моделей.';
+      try {
+        const response = await fetch('/api/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Ошибка сервера');
+        for (const answer of data.answers) {
+          const item = document.createElement('li');
+          const title = document.createElement('h2');
+          const text = document.createElement('p');
+          title.textContent = answer.title || 'Без заголовка';
+          text.textContent = answer.text;
+          item.append(title, text);
+          answers.append(item);
+        }
+        status.textContent = data.answers.length
+          ? `Найдено документов: ${data.answers.length}`
+          : 'По вашему запросу ничего не найдено.';
+      } catch (error) {
+        status.className = 'error';
+        status.textContent = `Не удалось получить результаты: ${error.message}`;
+      } finally {
+        button.disabled = false;
+        answers.setAttribute('aria-busy', 'false');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -17,7 +17,7 @@ def load_qrels():
     return qrels
 
 
-def evaluate_search(sample_size=100, seed=20260605, search_fn=None, progress=print):
+def evaluate_search(config, sample_size=30, seed=20260605, search_fn=None, progress=print):
     if sample_size <= 0:
         raise ValueError("Количество запросов должно быть положительным")
     queries = pd.read_parquet(DATA / "queries.parquet").copy()
@@ -41,7 +41,7 @@ def evaluate_search(sample_size=100, seed=20260605, search_fn=None, progress=pri
     for number, (qid, query) in enumerate(
         sample[["_id", "text"]].itertuples(index=False, name=None), start=1
     ):
-        results = search_fn(query)
+        results = search_fn(query, config)
         rankings.append(list(dict.fromkeys(str(did) for did, _ in results)))
         rels.append(relevance[qid])
         if progress is not None:

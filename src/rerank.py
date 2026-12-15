@@ -1,4 +1,5 @@
 def rerank(cross_encoder, first_stage, queries_dict, corpus, k=100):
+
     tops = {}
 
     for qid, docs in first_stage.items():

@@ -51,20 +51,21 @@ class SearchEngine:
                 self.dense_model, self.doc_embeddings, self.centroids,
                 self.doc_ids, self.invlists, query,
             )
-            queries = {"user_query": query}
+        
+        queries = {"user_query": query}
 
         if config["use_dbm25"] and config["use_dense"]:
             tops = fusion(queries, {"user_query": bm25_tops}, {"user_query": dense_tops})
         elif config["use_dbm25"]:
-            tops = bm25_tops
+            tops = {"user_query": bm25_tops}
         else:
-            tops = dense_tops
+            tops = {"user_query": dense_tops}
         
-
+        
         if config["use_rerank"]:
-            return rerank(self.cross_encoder, tops, queries, self.corpus, k=100)["user_query"]
+            return rerank(self.cross_encoder, tops, queries, self.corpus, k=10)["user_query"]
         else:
-            return tops
+            return tops["user_query"]
 
 
 @lru_cache(maxsize=1)
@@ -72,17 +73,17 @@ def get_search_engine():
     return SearchEngine()
 
 
-def search(query):
+def search(query, config):
     if not query.strip():
         return []
-    return get_search_engine().search(query)
+    return get_search_engine().search(query, config)
 
-def return_docs(query):
+def return_docs(query, config={"use_dbm25": True, "use_dense": True, "use_rerank": True}):
     if not query.strip():
         return {}
 
     engine = get_search_engine()
-    results = engine.search(query)
+    results = engine.search(query, config)
     docs = engine.docs.set_index("_id")
     return {
         doc_id: (docs.at[doc_id, "title"], docs.at[doc_id, "text"])
